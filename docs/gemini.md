@@ -32,3 +32,9 @@ Na prévia, a ação de comparar informa o envio ao Gemini. A demonstração usa
 São até quatro PNGs por chamada, associados por índice validado. O resultado é mostrado no item como sugestão. Texto e prioridade finais continuam sob controle do designer. Os resultados são reutilizados em memória durante a avaliação. Voltar à Home interrompe a fila e não desfaz envios anteriores. Retomar tenta novamente os recortes com falha. Em falhas a pontuação e o checklist locais continuam disponíveis.
 
 Validar com telas fictícias. Não habilitar produção sem revisar privacidade, cotas e qualidade. O plano gratuito pode usar recortes para melhoria do serviço e revisão humana.
+
+## V7.5 — Uma recomendação por divergência
+
+A versão de prévia guarda a hipótese local nos metadados do recorte automático. A função extrai apenas os sinais reconhecidos de cor, posição, tipografia e cantos. O Gemini confere esses sinais com a imagem. A análise de cantos compara cobertura nos quatro cantos de duas áreas de preenchimento uniforme com limites coincidentes. É um indício relativo, sem inferência de raio CSS.
+
+A única recomendação automática exibida, editada, copiada e exportada é a resposta da IA. Sem resposta, o item mostra o estado da análise. O texto do designer é preservado e não é usado como instrução. Conferir recortes, prioridade e medidas antes de confirmar. A aprovação permanece humana.

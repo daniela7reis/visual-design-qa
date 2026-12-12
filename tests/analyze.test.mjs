@@ -97,3 +97,24 @@ test("Lotes respeitam limites, ordem e IDs únicos", async (t) => {
   rows = [row(0), row(0)];
   assert.equal((await batch()).status, 502);
 });
+
+test("Usa medições conhecidas sem encaminhar notas livres", async (t) => {
+  process.env.GEMINI_API_KEY = "test";
+  let sent;
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    sent = JSON.parse(init.body).contents[0].parts[1].text;
+    return Response.json({}, { status: 429 });
+  });
+  await send({
+    hints: [
+      {
+        text: "Cor · Transição frequente de #6853D9 em A para #0D9185 em B. privado",
+        corners: "menos",
+      },
+    ],
+  });
+  assert.match(sent, /#6853D9.*#0D9185.*menos arredondado/);
+  assert.doesNotMatch(sent, /privado/);
+  await send({ hints: [{ text: "nota privada" }] });
+  assert.equal(sent, "Recorte id 0. ");
+});
