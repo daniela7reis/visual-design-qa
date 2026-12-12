@@ -1,104 +1,65 @@
 # Visual Design QA
 
-**Da comparação de telas ao checklist de correções.** O Visual Design QA compara uma captura do design de referência com uma captura da implementação. Na V7.5, o Gemini usa os recortes e as medições visuais para sugerir uma correção por item e uma prioridade para a equipe revisar.
+**Compare o design com a implementação e transforme diferenças visuais em um checklist de correções.**
 
-| Aplicação | Acesso |
-| --- | --- |
-| [V7.5 · Prévia com Gemini](https://deploy-preview-2--visual-design-qa.netlify.app/) | Versão avaliada neste README. Requer acesso à equipe na Netlify. |
-| [V7.1 · Aplicação pública](https://visual-design-qa.netlify.app/) | Comparação local, sem Gemini. O fluxo de IA está ilustrado abaixo. |
+O Visual Design QA coloca o design de referência e a tela implementada lado a lado. A ferramenta destaca onde as duas imagens divergem e, na versão com IA, o Gemini sugere o que ajustar em cada região. Designers, profissionais de QA e desenvolvedores podem revisar o mesmo detalhe e compartilhar uma orientação acompanhada da evidência visual.
 
-**Para quem** — Product Designers, profissionais de UX/UI, QA e desenvolvimento front-end que precisam verificar a fidelidade visual de uma implementação e comunicar ajustes antes da entrega.
+[**Abrir a versão pública**](https://visual-design-qa.netlify.app/) · [**Acessar a V7.5 com IA**](https://deploy-preview-2--visual-design-qa.netlify.app/)
 
-**Tarefa de avaliação** — Compare a tela de campanhas da demonstração, localize o botão “Nova campanha”, confira a recomendação e exporte o checklist para desenvolvimento.
+A versão pública compara as imagens no navegador. A V7.5 inclui a análise automática do Gemini e está disponível em uma prévia com acesso restrito.
+
+## Do detalhe visual à correção
+
+Imagine que o botão **Nova campanha** chegou à implementação com o fundo verde e os cantos menos arredondados. Na referência, o botão é roxo. Ao selecionar o marcador no checklist, você vê os dois recortes e pode conferir a recomendação no próprio contexto.
+
+> **Botão Nova campanha**  
+> Ajuste a cor de fundo para `#6853D9` e aumente o arredondamento dos cantos para corresponder à referência original.
+
+![Comparação de duas telas de campanhas com marcadores numerados e o checklist de correções à direita](docs/telas/checklist.jpg)
+
+*Exemplo ilustrativo da V7.5 com a tela de campanhas da demonstração.*
+
+## Como usar
+
+### 1. Escolha as duas telas
+
+Em **A · Referência**, coloque o design esperado, como uma tela exportada do Figma. Em **B · Implementação**, coloque uma captura da interface desenvolvida. Você pode selecionar, arrastar ou colar arquivos PNG, JPEG ou WebP de até 12 megapixels por imagem.
+
+Para começar sem arquivos, escolha **Explorar demonstração**. Se usar suas próprias capturas, procure mostrar o mesmo conteúdo, na mesma resolução e posição de rolagem.
 
 > [!IMPORTANT]
-> Use apenas telas fictícias na V7.5. Ao iniciar a comparação, você autoriza o envio automático de recortes e medições visuais ao Google Gemini via Netlify, inclusive após ajustes. O plano gratuito pode envolver revisão humana e uso dos dados para melhorar o serviço. Não envie material corporativo, confidencial ou com dados pessoais.
+> **Privacidade na versão com IA**  
+> Você pode comparar interfaces reais e protótipos que tenha autorização para compartilhar. Ao iniciar a comparação na V7.5, a ferramenta envia automaticamente recortes e medições visuais ao Google Gemini, inclusive após ajustes. O serviço gratuito pode usar esse conteúdo para aprimoramento e revisão humana. Remova dados pessoais, sensíveis ou confidenciais antes de comparar.
 
-## Fluxo principal
+### 2. Confira o alinhamento
 
-1. **Preparar.** Na página inicial, escolha **Explorar demonstração com Gemini** ou envie duas capturas do mesmo estado da interface. A é a referência e B é a implementação.
-2. **Comparar.** Com os dois arquivos válidos, clique em **Comparar e enviar recortes ao Gemini**. Se houver uma proposta de alinhamento, confira a prévia, aplique o ajuste, mantenha os originais ou ajuste manualmente.
-3. **Revisar.** O mapa destaca as regiões divergentes enquanto o Gemini analisa os recortes em segundo plano. Abra **Checklist**, localize cada item na imagem e confira a recomendação e a prioridade sugerida.
-4. **Decidir e compartilhar.** Edite o texto, confirme ou descarte cada item. Copie a lista ou exporte o relatório em PDF ou Markdown antes de iniciar uma nova comparação.
+Clique em **Comparar e enviar recortes ao Gemini**. Se a ferramenta identificar um possível deslocamento, confira a prévia antes de aplicar o ajuste. Para alinhar manualmente, mantenha a referência fixa e arraste a implementação sobre ela. Ajuste a opacidade para conferir se os elementos coincidem.
 
-## Telas e elementos
+![Ajuste manual com as imagens sobrepostas, guias de alinhamento e controle de opacidade](docs/telas/alinhamento.jpg)
 
-### 1. Início · Compare o design com a implementação
+### 3. Explore as diferenças
 
-![Tela inicial com demonstração, campos A e B, aviso de envio e ação de comparação](docs/telas/inicio.jpg)
+Alterne entre os modos de visualização conforme o detalhe que deseja investigar.
 
-- **Entradas** — selecione, arraste ou cole imagens PNG, JPEG ou WebP de até 12 MP e 16.000 px por lado. Use a seta entre os campos para inverter A e B.
-- **Carregamento** — durante a leitura aparece “Abrindo imagem…”. O botão de comparação fica desabilitado até os dois arquivos serem válidos.
-- **Recuperação** — se aparecer “Formato inválido. Use PNG, JPEG ou WebP.”, substitua o arquivo indicado. Dimensões diferentes geram um aviso para revisar o alinhamento.
-
-### 2. Alinhamento · Alinhar imagens
-
-![Ajuste manual com imagens sobrepostas, controle de opacidade, guias e ações de ajuste](docs/telas/alinhamento.jpg)
-
-**Verificando o alinhamento** exibe o progresso e permite cancelar ou ajustar manualmente. A referência permanece fixa. Arraste B ou use as setas para mover a implementação. Ajuste a opacidade para conferir as bordas e use **Aplicar ajustes**. Se a sobreposição for insuficiente, aproxime as imagens ou envie capturas com mais área em comum.
-
-### 3. Design Review · Checklist Design Review
-
-![Comparação lado a lado com marcadores numerados e recomendações no checklist](docs/telas/checklist.jpg)
-
-*Captura local com respostas reproduzidas do teste da V7.5 e prioridades ilustrativas. O resultado do Gemini pode variar.*
-
-| Elemento | Como usar |
+| Modo | Quando usar |
 | --- | --- |
-| Lado a lado, Deslizar, Sobrepor e Diferenças | Alterne a visualização para investigar o mesmo ponto. |
-| Similaridade por pixels | Interprete o percentual conforme a tolerância e a área comparada. Ele não mede qualidade de UX. |
-| Marcadores e Localizar | Relacione cada apontamento à região correspondente. Uma recomendação pode agrupar regiões próximas. |
-| Progresso do Gemini | Acompanhe quantos itens foram analisados. “Sem conclusão” indica que o recorte precisa de inspeção humana. |
-| Prioridade e status | Filtre por prioridade e por A revisar, Confirmado ou Descartado. |
-| Item de revisão | Edite o apontamento e a prioridade, salve ou cancele. Também é possível adicionar itens, excluir em lote e desfazer. |
+| **Lado a lado** | Conferir a composição geral e identificar elementos ausentes. |
+| **Deslizar** | Passar o divisor sobre um componente para comparar as duas versões na mesma posição. |
+| **Sobrepor** | Verificar se bordas, textos e espaçamentos estão alinhados. |
+| **Diferenças** | Localizar as regiões em que os pixels mudaram. |
 
-**Exemplo da demonstração.** O botão “Nova campanha” mudou de roxo para verde e ficou menos arredondado. A V7.5 apresentou uma recomendação única para restaurar a cor de fundo `#6853D9` e aumentar o arredondamento. O designer confere o recorte antes de confirmar.
+O percentual de **similaridade** indica quanto os pixels coincidem na área comparada, considerando a tolerância escolhida. Uma tela pode ter alta similaridade e ainda apresentar uma diferença importante em um botão ou valor.
 
-<details>
-<summary>Estado de erro · Gemini indisponível</summary>
+### 4. Revise o checklist
 
-![Checklist com indicação de falha da análise e recortes disponíveis para inspeção](docs/telas/revisao.jpg)
+Na V7.5, o Gemini analisa os recortes em segundo plano e combina as evidências visuais com as medições da ferramenta. Cada apontamento pode receber uma recomendação e uma prioridade sugerida.
 
-*Falha simulada localmente.* Se a cota acabar ou a IA ficar indisponível, o mapa e os recortes continuam acessíveis. Volte ao início e retome a revisão para tentar novamente. Se não houver diferenças acima da tolerância, reduza o limite para conferir os pixels.
+Use **Localizar** para encontrar o trecho na tela. Confira a evidência, edite o texto ou a prioridade e marque o item como **Confirmado** ou **Descartado**. Se aparecer **Sem conclusão**, inspecione o recorte antes de decidir. Você também pode adicionar apontamentos e filtrar a lista por prioridade ou status.
 
-</details>
+### 5. Compartilhe com a equipe
 
-### 4. Exportar relatório
+Use **Copiar checklist** para levar os apontamentos a uma tarefa ou **Exportar relatório** para baixar um PDF ou Markdown com os recortes, as medições e o status de cada item.
 
-**Copiar checklist** copia a lista completa. Em **Exportar relatório**, escolha **Baixar PDF** ou **Markdown**. Durante a geração aparece “Preparando PDF…”. Se houver falha, tente novamente ou exporte em Markdown.
+O relatório inclui a lista completa, inclusive os itens descartados. Os filtros afetam apenas a visualização. Exporte antes de recarregar a página ou começar uma nova comparação.
 
-> Os filtros alteram apenas a visualização. O relatório inclui também os itens descartados. A sessão é temporária. Exporte antes de recarregar a página.
-
-## Roteiro para análise de UX com IA
-
-Abra uma conversa independente para cada análise. Inclua a descrição do produto, o fluxo e as capturas acima. Se a prévia estiver inacessível, identifique as conclusões baseadas apenas nas imagens. Diferencie observações de hipóteses e não apresente abandono ou desempenho como dados medidos.
-
-| Análise | Instrução para copiar |
-| --- | --- |
-| Avaliação heurística | Avalie a V7.5 pelas 10 heurísticas de Nielsen. Dê notas de 1 a 5. Para cada nota abaixo de 4, indique a tela, a evidência, o problema e uma melhoria. Organize em tabela. |
-| Pontos de fricção | Identifique as cinco maiores dificuldades ao comparar, interpretar e compartilhar resultados. Classifique impacto e esforço em alto, médio ou baixo. Priorize e proponha uma solução simples para cada uma. |
-| Otimização do fluxo | Identifique possíveis pontos de abandono. Proponha um fluxo mais curto, preservando o aviso de envio ao Gemini, a conferência das evidências e a decisão humana. Justifique cada alteração. |
-
-**Antes dos testes com usuários**, consolide os achados repetidos, escolha três melhorias de alto impacto e baixo esforço e defina como verificar cada uma. Registre separadamente as propostas, as alterações implementadas e os resultados observados.
-
-## Desenvolvimento
-
-Com Node.js 22, npm e Python 3, execute na raiz do projeto
-
-```sh
-npm ci
-node --test
-npm run build
-python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
-```
-
-Abra [localhost:8080](http://localhost:8080). O build padrão executa a comparação local. A integração real com Gemini é exclusiva da prévia do [PR #2](https://github.com/daniela7reis/visual-design-qa/pull/2). A chave fica na Netlify, fora do repositório. Os testes automatizados utilizam respostas simuladas.
-
-| Arquivo | Responsabilidade |
-| --- | --- |
-| `public/index.html` e `public/css/app.css` | Telas, diálogos, estilos e responsividade |
-| `public/js/app.js` e `public/js/alignment.js` | Comparação, alinhamento com OpenCV.js, checklist e exportação |
-| `poc/review.js` e `poc/analyze.mjs` | Fila de recortes, integração com Gemini e validação de respostas |
-| `build.mjs` e `netlify.toml` | Build, dependências, licenças e configuração de deploy |
-
-[Guia da integração Gemini](docs/gemini.md) · [Roteiro de validação](docs/validacao.md)
+[**Experimentar o Visual Design QA**](https://visual-design-qa.netlify.app/)
