@@ -3,7 +3,7 @@
 O Visual Design QA ajuda designers, profissionais de QA e desenvolvedores a encontrar diferenças entre o design de referência e a interface implementada. A ferramenta destaca cada região divergente e gera um checklist com evidências visuais, para que a equipe saiba onde agir e o que corrigir.
 
 **[Experimentar o Visual Design QA](https://visual-design-qa.netlify.app/)**  
-[Pitch escrito · 30 segundos](#pitch) · [Motion da aplicação · 25 segundos (MP4)](https://github.com/daniela7reis/visual-design-qa/raw/refs/heads/main/docs/visual-design-qa.mp4)
+[Apresentação da aplicação](https://github.com/daniela7reis/visual-design-qa/raw/refs/heads/main/docs/visual-design-qa.mp4)
 
 > **Beta com IA até 20/12/2026, às 23h59 de Brasília.** Disponível para uso profissional por adultos no Brasil, sem cadastro. Até cinco avaliações diárias por navegador, sujeitas às cotas da rede e do serviço. Após esse período, a comparação local continua no mesmo endereço.
 
