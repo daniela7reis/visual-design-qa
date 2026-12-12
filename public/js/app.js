@@ -140,7 +140,7 @@ async function pdfReport() {
           "   /   " +
           (done + (snapshot[i][5] ? " / Reconferir" : "")) +
           "   /   " +
-          (key
+          (snapshot[i][8] ? "Com IA" : key
             ? snapshot[i][6]
               ? "Editado"
               : "Hipótese automática"
@@ -1410,6 +1410,7 @@ function merge(found) {
       a[1] = b[1];
       a[2] = b[2];
       a[6] = b[6];
+      a[8] = b[8]; // Texto aceito do Gemini, se houver.
       if (b[6]) a[0] = b[0];
       a[5] =
         !!b[5] ||
@@ -1807,9 +1808,11 @@ function render() {
     }
     if (key && !edited)
       el.querySelector(".origin").textContent = "Sugestão automática";
+    window.reviewAI?.decorate(a,el,i);
     items.append(el);
   });
   let n = items.children.length;
+  window.reviewAI?.refresh();
   results.textContent = n + " de " + tasks.length;
   if (!n)
     items.textContent = tasks.length
@@ -1830,6 +1833,7 @@ function edit(i, proof = tasks[i]?.[3]) {
   desc.value = tasks[i]?.[0] || "";
   priority.value = tasks[i]?.[1] || "Sem prioridade";
   validateEdit();
+  window.reviewAI?.open();
   editor.showModal();
   desc.focus();
 }
@@ -1858,6 +1862,7 @@ task.onsubmit = (e) => {
     a[1] = priority.value;
     a[6] = true;
   }
+  window.reviewAI?.saved(index < 0 ? tasks.at(-1) : tasks[index]);
   editor.close();
   panel(true);
   resetFilters();
@@ -1887,7 +1892,7 @@ function listText(md = false) {
           " / " +
           p +
           " / " +
-          (key ? (edited ? "Editado" : "Hipótese automática") : "Manual") +
+          (tasks[i][8] ? "Com IA" : key ? (edited ? "Editado" : "Hipótese automática") : "Manual") +
           (stale ? " / Reconferir" : "") +
           "] " +
           (md ? s.replace(/[<>&!*_\[\]\\]/g, (x) => "\\" + x) : s) +

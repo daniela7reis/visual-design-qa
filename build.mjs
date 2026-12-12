@@ -20,10 +20,18 @@ for (const [pkg, file] of [
 // Isolate the experiment from production and unrelated previews.
 rmSync("generated-functions", { recursive: true, force: true });
 mkdirSync("generated-functions");
-if (process.env.CONTEXT === "deploy-preview" && process.env.HEAD === "dev/gemini-poc") {
+if (
+  process.env.CONTEXT === "deploy-preview" &&
+  process.env.HEAD === "dev/gemini-poc"
+) {
   cpSync("poc/analyze.mjs", "generated-functions/analyze.mjs");
   cpSync("poc/review.js", "dist/js/review.js");
   const { readFileSync, writeFileSync } = await import("node:fs");
   const page = readFileSync("dist/index.html", "utf8");
-  writeFileSync("dist/index.html", page.replace("</body>", '<script src="js/review.js"></script></body>'));
+  writeFileSync(
+    "dist/index.html",
+    page
+      .replace("V7.1", "V7.3")
+      .replace("</body>", '<script src="js/review.js"></script></body>'),
+  );
 }

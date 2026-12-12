@@ -16,3 +16,11 @@ No projeto da Netlify, cadastrar GEMINI_API_KEY somente no contexto Deploy Previ
 6. Conferir no resumo de deploy se a regra de cinco chamadas por minuto por domínio foi aceita. Validar bloqueio de visitante anônimo antes de testar com chave.
 
 A função envia um PNG do recorte composto e instruções fixas ao Gemini 3.1 Flash-Lite. O código não persiste imagens. O plano gratuito pode utilizar entradas para melhoria e revisão humana. Não usar material pessoal ou confidencial. Ainda não há orçamento global diário, controle individual ou autorização para produção.
+
+## V7.3 — Revisão em lote
+
+O botão no checklist considera a lista completa, inclusive itens ocultos por filtros. A confirmação exibe cada recorte. Ficam de fora itens descartados, sem evidência atual, já analisados nesta sessão ou com sugestão incorporada. Apenas os PNGs dos recortes autorizados seguem para a função, uma chamada por recorte. A fila aguarda ao atingir cinco chamadas em 61 segundos nesta aba. A cota compartilhada da prévia pode interromper a fila antes disso.
+
+Interromper preserva resultados concluídos e não desfaz envios anteriores. Em caso de falha, repetir a ação processa os itens restantes. Uma sugestão pendente fica na memória e pode expirar ao recalcular a comparação. O designer pode dispensar, adicionar o texto, usar a prioridade ou editar manualmente. Só o que for salvo entra na exportação. O selo identifica o trecho da IA enquanto mantido integralmente. A pontuação continua local.
+
+Testes de regressão da interface com respostas simuladas: cancelar antes de enviar, falha 429 no segundo recorte, retomar sem repetir o primeiro, incorporar texto e prioridade, salvar, desfazer, dispensar e solicitar revisão individual.
