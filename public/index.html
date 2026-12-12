@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Visual Design QA • V7.1</title>
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <nav>
+      <button
+        class="brand"
+        aria-label="Visual Design QA — Início"
+        onclick="home()"
+      >
+        <svg viewBox="0 0 50 42" width="48" height="40" aria-hidden="true">
+          <defs>
+            <linearGradient id="foldV" x2=".95" y2=".8">
+              <stop stop-color="#c4afff" />
+              <stop offset="1" stop-color="#8054ff" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M1 7Q0 5 3 5H12Q15 5 17 9L28 30L21 39Q18 39 16 35Z"
+            fill="#80efd6"
+          />
+          <path
+            fill="url(#foldV)"
+            d="M15 34Q19 39 22 30L33 7Q35 3 39 3H47Q50 3 48 6L33 34Q31 39 26 39H21Q17 39 15 34Z"
+          />
+          <path fill="#fff" d="M22 4L27 4L25 10L22 14L19 8Z" /></svg
+        >Visual Design <em>QA</em></button
+      ><span class="push"></span
+      ><button data-i="help" onclick="help.showModal()">Como usar</button
+      ><button class="primary" data-i="plus" onclick="home()">
+        Nova comparação
+      </button>
+    </nav>
+    <main>
+      <section id="start">
+        <div class="hero">
+          <h1>Compare o design <span>com a implementação.</span></h1>
+          <p>Encontre diferenças visuais e crie um checklist de correções.</p>
+          <button onclick="begin(true)">Explorar demonstração →</button>
+          <div hidden>
+            <img id="previewA" alt="" /><img id="previewB" alt="" />
+          </div>
+        </div>
+        <div style="position: relative">
+          <div class="pair" id="slots"></div>
+          <button
+            id="swap"
+            title="Inverter imagens"
+            aria-label="Inverter imagens"
+            onclick="invert()"
+          >
+            ⇄
+          </button>
+        </div>
+        <p class="muted">PNG, JPEG ou WebP · Até 12 MP por imagem</p>
+        <p id="fileNote" role="status"></p>
+        <div class="row cta">
+          <button id="resume" hidden onclick="enter()">Retomar revisão</button
+          ><button class="primary" id="compare" disabled onclick="begin(false)">
+            Comparar imagens →
+          </button>
+        </div>
+        <small class="privacy" data-i="lock">
+          Suas imagens ficam neste dispositivo.</small
+        >
+      </section>
+      <section id="work" hidden>
+        <header class="row">
+          <h1 tabindex="-1" id="titleText">Design Review</h1>
+          <small id="demo">Demonstração</small
+          ><button
+            class="push"
+            id="undoBtn"
+            title="Desfazer (Ctrl ou ⌘ + Z)"
+            onclick="undo()"
+          >
+            ↶ Desfazer</button
+          ><button
+            id="redoBtn"
+            title="Refazer (Ctrl ou ⌘ + Shift + Z)"
+            onclick="undo(true)"
+          >
+            ↷ Refazer</button
+          ><button onclick="copyList()" id="copyAll">Copiar checklist</button
+          ><button
+            class="primary"
+            id="exportBtn"
+            onclick="exportBox.showModal()"
+          >
+            Exportar relatório ↓</button
+          ><button aria-label="Mais opções" onclick="more.showModal()">
+            •••
+          </button>
+        </header>
+        <div id="grid">
+          <section id="workspace">
+            <div class="row bar">
+              <div id="modes" class="row">
+                <button data-i="pair">Lado a lado</button
+                ><button data-i="split">Deslizar</button
+                ><button data-i="layers">Sobrepor</button
+                ><button data-i="grid">Diferenças</button>
+              </div>
+              <button class="push" id="focusBtn" onclick="focusView()">
+                Foco</button
+              ><button id="toggle" onclick="panel(!panelOpen)" data-i="list">
+                Checklist
+              </button>
+            </div>
+            <div class="row bar tools">
+              <button id="alignBtn" onclick="alignment()">Alinhar</button
+              ><button
+                id="pinsBtn"
+                onclick="
+                  pins = !pins;
+                  mark();
+                "
+              >
+                Marcadores</button
+              ><label
+                id="tolBox"
+                title="Variação aceita por canal de cor (0 a 255). O limite de ajuste neste protótipo é 60."
+                >Tolerância
+                <input
+                  type="range"
+                  min="0"
+                  max="60"
+                  value="20"
+                  id="tol"
+                /><output id="limit">20</output></label
+              ><button
+                onclick="help.showModal()"
+                aria-label="Entender a comparação"
+              >
+                ?
+              </button>
+              <div class="row push zoom">
+                <button
+                  id="less"
+                  aria-label="Reduzir zoom"
+                  onclick="zoom(z - 25)"
+                >
+                  −</button
+                ><button
+                  id="percent"
+                  title="Ajustar à área de visualização"
+                  onclick="zoom(100)"
+                >
+                  100%</button
+                ><button
+                  id="plus"
+                  aria-label="Ampliar zoom"
+                  onclick="zoom(z + 25)"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <div id="controls" hidden>
+              <div class="row">
+                <b>Alinhar imagens</b
+                ><button onclick="restore()">Restaurar</button
+                ><button class="push" onclick="cancelAlign()">Cancelar</button
+                ><button class="primary" id="applyBtn" onclick="applyAlign()">
+                  Aplicar ajustes
+                </button>
+              </div>
+              <p>
+                Arraste B ou use as setas para mover 1 px. Segure Shift para
+                mover 10 px. O zoom muda apenas a visualização.
+              </p>
+              <details id="advanced">
+                <summary>Ajustes precisos</summary>
+                <div class="row">
+                  <label
+                    >X (px)
+                    <input
+                      id="dx"
+                      type="number"
+                      min="-16000"
+                      max="16000"
+                      value="0" /></label
+                  ><label
+                    >Y (px)
+                    <input
+                      id="dy"
+                      type="number"
+                      min="-16000"
+                      max="16000"
+                      value="0" /></label
+                  ><label
+                    >Escala (%)
+                    <input
+                      id="ratio"
+                      type="number"
+                      min="5"
+                      max="500"
+                      value="100"
+                      step="0.1" /></label
+                  ><label
+                    ><input type="checkbox" id="guides" checked /> Guias</label
+                  >
+                </div>
+              </details>
+              <p id="coverage" role="status"></p>
+            </div>
+            <div id="warning" role="status" hidden></div>
+            <div class="row" id="assistStrip">
+              <span id="assistNote"></span
+              ><button class="push" id="recheck" onclick="seeDetection()">
+                Ver detecção
+              </button>
+            </div>
+            <div class="row labels">
+              <b>A · Referência</b
+              ><label id="opacityBox" hidden
+                >Opacidade de B
+                <input type="range" id="alpha" value="50" /><output
+                  id="opacityVal"
+                  >50%</output
+                ></label
+              ><b class="push">B · Implementação</b>
+            </div>
+            <div id="stage">
+              <div class="pane" id="paneA">
+                <div id="boardA" class="board">
+                  <canvas id="ref" aria-label="Design de referência"></canvas
+                  ><canvas
+                    id="over"
+                    aria-label="Implementação sobreposta"
+                  ></canvas
+                  ><canvas id="heat" aria-label="Mapa de divergências"></canvas>
+                  <div id="divider"></div>
+                  <input
+                    type="range"
+                    id="slide"
+                    aria-label="Divisão entre A à esquerda e B à direita"
+                    value="50"
+                  />
+                  <div class="pins"></div>
+                </div>
+              </div>
+              <div class="pane" id="paneB">
+                <div id="boardB" class="board">
+                  <canvas
+                    id="aligned"
+                    aria-label="Interface implementada"
+                  ></canvas>
+                  <div class="pins"></div>
+                </div>
+              </div>
+            </div>
+            <div class="row foot">
+              <span id="hint"></span
+              ><button class="push" id="clipBtn" onclick="clip()">
+                Adicionar recorte
+              </button>
+            </div>
+            <div hidden>
+              <p id="info"></p>
+              <p id="matchDetail"></p>
+              <p id="messageBox"></p>
+            </div>
+          </section>
+          <div
+            id="grip"
+            role="separator"
+            aria-label="Largura do checklist"
+            aria-orientation="vertical"
+            tabindex="0"
+          ></div>
+          <aside id="review" aria-label="Checklist Design Review">
+            <div class="row bar">
+              <h2>Checklist Design Review</h2>
+              <button
+                id="hidePanel"
+                class="push"
+                aria-label="Recolher checklist"
+                onclick="panel(false)"
+              >
+                ×
+              </button>
+            </div>
+            <div class="match row">
+              <div>
+                <small
+                  title="Percentual de pixels semelhantes na área comparada."
+                  >Similaridade por pixels</small
+                ><strong id="matchScore"></strong>
+              </div>
+              <div id="numbers"></div>
+            </div>
+            <div class="row bar">
+              <span id="progress"></span
+              ><button class="push" onclick="edit(-1)" data-i="plus">
+                Adicionar item
+              </button>
+            </div>
+            <div class="row filters">
+              <select id="pf" aria-label="Filtrar por prioridade">
+                <option value="">Prioridades</option>
+                <option>Sem prioridade</option>
+                <option>Alta</option>
+                <option>Média</option>
+                <option>Baixa</option></select
+              ><select id="sf" aria-label="Filtrar por estado de revisão">
+                <option value="">Todos os estados</option>
+                <option>A revisar</option>
+                <option>Confirmado</option>
+                <option>Descartado</option></select
+              ><button
+                aria-label="Limpar filtros"
+                id="clear"
+                onclick="resetFilters()"
+              >
+                Limpar
+              </button>
+            </div>
+            <div class="row bar">
+              <label
+                ><input type="checkbox" id="allItems" /> Selecionar
+                visíveis</label
+              ><small id="results"></small
+              ><button class="push" id="removeMany" onclick="removeSelected()">
+                Excluir
+              </button>
+            </div>
+            <div id="items"></div>
+            <div class="row bar">
+              <small></small
+              ><button class="push" onclick="home()">Nova avaliação</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <dialog id="exportBox">
+      <h2>Exportar relatório</h2>
+      <p>
+        Todos os itens, inclusive descartados, com status, medições e recortes
+        A/B. Os filtros afetam apenas a visualização.
+      </p>
+      <div class="row">
+        <button onclick="exportBox.close()">Cancelar</button
+        ><button onclick="markdown()">Markdown</button
+        ><button class="primary" onclick="savePDF()">Baixar PDF</button>
+      </div>
+    </dialog>
+    <dialog id="more">
+      <h2>Opções da avaliação</h2>
+      <p>
+        Voltar ao início preserva esta revisão até que você a substitua ou feche
+        a página.
+      </p>
+      <div class="row">
+        <button onclick="more.close()">Voltar</button
+        ><button
+          onclick="
+            more.close();
+            home();
+          "
+        >
+          Início</button
+        ><button class="danger" onclick="endSession()">
+          Encerrar avaliação
+        </button>
+      </div>
+    </dialog>
+    <dialog id="detail">
+      <h2>Evidência visual</h2>
+      <p>
+        A · Referência à esquerda &nbsp; / &nbsp; B · Implementação à direita
+      </p>
+      <img id="big" alt="Evidência A e B" />
+      <p id="details"></p>
+      <button onclick="detail.close()">Fechar</button>
+    </dialog>
+    <dialog id="detectBox" aria-labelledby="detectTitle">
+      <div class="row">
+        <span class="badge">Processamento local</span
+        ><small id="elapsed" class="push"></small>
+      </div>
+      <h2 id="detectTitle">Verificando o alinhamento</h2>
+      <progress aria-label="Análise em andamento"></progress>
+      <p id="phase" role="status">Preparando as duas imagens…</p>
+      <div class="row">
+        <button id="stop">Cancelar</button
+        ><button class="push" id="skip">Ajustar manualmente</button>
+      </div>
+    </dialog>
+    <dialog id="suggest" aria-labelledby="reasonTitle">
+      <div class="row">
+        <span class="badge" id="kindTag"></span
+        ><button
+          aria-label="Fechar sem aplicar"
+          class="push"
+          onclick="suggest.close('cancel')"
+        >
+          ×
+        </button>
+      </div>
+      <h2 id="reasonTitle"></h2>
+      <p id="reasonText"></p>
+      <div class="row" id="estimate"></div>
+      <div class="row" id="showOptions">
+        <b>A · Referência</b
+        ><label class="push"
+          ><input type="checkbox" id="simulate" checked />Prévia do ajuste em
+          B</label
+        >
+      </div>
+      <div id="inspect">
+        <canvas
+          id="illustration"
+          aria-label="Prévia de sobreposição da referência e da implementação"
+        ></canvas>
+      </div>
+      <div class="row" id="blendBox">
+        <label
+          >B · Implementação <input type="range" id="blend" value="50" /><output
+            id="blendValue"
+            >50%</output
+          ></label
+        >
+      </div>
+      <small id="dimensions"></small>
+      <details id="methodBox">
+        <summary>Detalhes técnicos</summary>
+        <p id="methodInfo"></p>
+      </details>
+      <label id="scaleConfirm"
+        ><input type="checkbox" id="ackScale" />Conferi o tamanho da tela e
+        quero aplicar a escala sugerida.</label
+      >
+      <div class="row" id="choices">
+        <button id="originalBtn" onclick="suggest.close('original')">
+          Manter originais</button
+        ><button id="manualBtn" onclick="suggest.close('manual')">
+          Ajustar manualmente</button
+        ><button
+          class="primary push"
+          id="confirmBtn"
+          onclick="suggest.close('apply')"
+        >
+          Aplicar ajuste
+        </button>
+      </div>
+    </dialog>
+    <dialog id="help">
+      <h2>Como revisar</h2>
+      <p>
+        Selecione o campo A ou B e use Ctrl ou ⌘ + V para colar uma captura.
+        Limite de 12 MP e 16.000 px por lado.
+      </p>
+      <p>
+        A detecção local sugere ajustes de posição e escala. Compare a prévia
+        antes de aplicar. Em caso de dúvida, mantenha as imagens originais ou
+        use Alinhar. Ver detecção permite rever a sugestão sem apagar a revisão.
+      </p>
+      <details>
+        <summary>OpenCV.js 5.0.0 · Licença</summary>
+        <pre style="white-space: pre-wrap">
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      &quot;License&quot; shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      &quot;Licensor&quot; shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      &quot;Legal Entity&quot; shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      &quot;control&quot; means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      &quot;You&quot; (or &quot;Your&quot;) shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      &quot;Source&quot; form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      &quot;Object&quot; form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      &quot;Work&quot; shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      &quot;Derivative Works&quot; shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      &quot;Contribution&quot; shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, &quot;submitted&quot;
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as &quot;Not a Contribution.&quot;
+
+      &quot;Contributor&quot; shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a &quot;NOTICE&quot; text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an &quot;AS IS&quot; BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets &quot;[]&quot;
+      replaced with your own identifying information. (Don&#x27;t include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same &quot;printed page&quot; as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+</pre>
+      </details>
+      <details>
+        <summary>Manrope · Licença</summary>
+        <pre style="white-space: pre-wrap">
+Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+&quot;Font Software&quot; refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+&quot;Reserved Font Name&quot; refers to any names specified as such after the
+copyright statement(s).
+
+&quot;Original Version&quot; refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+&quot;Modified Version&quot; refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+&quot;Author&quot; refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</pre>
+      </details>
+      <p>
+        Use capturas do mesmo estado. A referência A fica fixa. Em Alinhar,
+        arraste B e ajuste a escala apenas para compensar diferenças de captura.
+      </p>
+      <p>
+        <b>Similaridade</b> é a fração de pixels da área comum que não
+        ultrapassam a tolerância em nenhum canal RGB. Não mede qualidade ou
+        aderência ao Design System. Zoom de 100% ajusta a imagem à largura do
+        painel.
+      </p>
+      <p>
+        <b>Tolerância</b> aceita pequenas variações de cor. Aumentá-la pode
+        esconder diferenças. Ajustar a comparação preserva decisões anteriores e
+        sinaliza itens que merecem nova conferência.
+      </p>
+      <p>
+        <b>Marcadores</b> ligam regiões ao checklist. Os valores medidos são
+        pixels da imagem. Categorias, deslocamentos e fontes sugeridos precisam
+        de confirmação humana. Priorize manualmente.
+      </p>
+      <p>
+        Use Tab e Enter para navegar, Esc para sair do foco e Ctrl/⌘ + Z para
+        desfazer. Exporte antes de recarregar a página. A sessão é local e
+        temporária.
+      </p>
+      <button class="primary" onclick="help.close()">Entendi</button>
+    </dialog>
+    <dialog id="busy" aria-label="Processando">
+      <span role="status" id="busyText"></span>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <div id="pdfError" role="alert"></div>
+    <dialog
+      id="decision"
+      aria-labelledby="question"
+      aria-describedby="consequence"
+    >
+      <h2 id="question"></h2>
+      <p id="consequence"></p>
+      <form method="dialog" class="row">
+        <button autofocus value="cancel">Cancelar</button
+        ><button class="push" id="accept" value="yes">Confirmar</button>
+      </form>
+    </dialog>
+    <dialog id="fallback">
+      <h2>Copiar lista</h2>
+      <p>Selecione o texto e use Ctrl+C ou ⌘C.</p>
+      <textarea readonly id="plain" aria-label="Checklist completo"></textarea
+      ><button onclick="fallback.close()">Fechar</button>
+    </dialog>
+    <dialog id="editor">
+      <form id="task">
+        <h2>Item de revisão</h2>
+        <img
+          hidden
+          id="evidence"
+          alt="Recortes da referência e da implementação"
+        /><small id="locationText"></small
+        ><label
+          >Apontamento de revisão<textarea
+            id="desc"
+            required
+            maxlength="1200"
+            rows="6"
+          ></textarea></label
+        ><label
+          >Prioridade
+          <select id="priority">
+            <option>Sem prioridade</option>
+            <option>Alta</option>
+            <option>Média</option>
+            <option>Baixa</option>
+          </select></label
+        >
+        <div class="row">
+          <button type="button" onclick="leaveEditor()">Cancelar</button
+          ><button class="primary push">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="vendor/jspdf.umd.min.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
