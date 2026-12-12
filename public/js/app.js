@@ -115,7 +115,7 @@ async function pdfReport() {
     );
     lines(message, 9);
     y += 5;
-    let snapshot = tasks.map((a) => a.slice());
+    let snapshot = tasks.map(reportItem);
     if (!snapshot.length) lines("Nenhum apontamento registrado.");
     for (let [i, [text, priority, done, proof, key]] of snapshot.entries()) {
       let im,
@@ -140,11 +140,15 @@ async function pdfReport() {
           "   /   " +
           (done + (snapshot[i][5] ? " / Reconferir" : "")) +
           "   /   " +
-          (key
-            ? snapshot[i][6]
-              ? "Editado"
-              : "Hipótese automática"
-            : "Manual"),
+          (snapshot[i][8]
+            ? "Com IA"
+            : key
+              ? snapshot[i][6]
+                ? "Editado"
+                : window.reviewAI
+                  ? "Revisão"
+                  : "Hipótese automática"
+              : "Manual"),
         10,
         "#5642c4",
         true,
@@ -429,6 +433,13 @@ function generate(blocks, q, w, h, t) {
         n.toLocaleString("pt-BR") +
         " pixels diferentes",
     };
+    if (
+      window.reviewAI &&
+      freq > samples.length * 0.35 &&
+      freq > 0 &&
+      best <= 0.88
+    )
+      proof.corners = cornerHint(pixels, q, w, x, y, u, v, pair);
     let group =
       best > 0.88 &&
       found.find(
@@ -474,6 +485,11 @@ function generate(blocks, q, w, h, t) {
   }
   for (let a of found) delete a[3].canvas;
   regionCount = regions.length;
+  if (window.reviewAI)
+    for (const a of found) {
+      a[3].hint = a[0];
+      a[0] = "";
+    }
   merge(found);
 }
 function measure() {
@@ -608,6 +624,7 @@ async function run(msg, fn) {
   }
 }
 function home() {
+  window.reviewAI?.pause();
   if (adjusting) {
     setFields(config);
     sync();
@@ -623,6 +640,7 @@ function home() {
   window.scrollTo(0, 0);
 }
 function enter(fresh = false) {
+  window.reviewAI?.start(fresh);
   page = 2;
   start.hidden = true;
   work.hidden = false;
@@ -1076,6 +1094,7 @@ async function seeDetection() {
   await run("Atualizando a comparação…", calculate);
 }
 async function begin(isDemo) {
+  if(window.reviewAI && !(await window.reviewAI.authorize())) return;
   if (
     ready &&
     !(await ask(
@@ -1410,6 +1429,8 @@ function merge(found) {
       a[1] = b[1];
       a[2] = b[2];
       a[6] = b[6];
+      if (b[6]) a[8] = b[8];
+      else if (window.reviewAI) a[1] = "Sem prioridade"; // Texto aceito do Gemini, se houver.
       if (b[6]) a[0] = b[0];
       a[5] =
         !!b[5] ||
@@ -1704,6 +1725,7 @@ function preview(i) {
   detail.showModal();
 }
 function render() {
+  window.reviewAI?.syncResults();
   active = -1;
   selected.clear();
   items.replaceChildren();
@@ -1762,7 +1784,9 @@ function render() {
     el.querySelector(".origin").textContent = key
       ? edited
         ? "Sugestão editada por você"
-        : "Hipótese automática"
+        : window.reviewAI
+          ? "Revisão"
+          : "Hipótese automática"
       : "Registro manual";
     el.querySelector("p").textContent = s;
     if (proof) {
@@ -1807,9 +1831,11 @@ function render() {
     }
     if (key && !edited)
       el.querySelector(".origin").textContent = "Sugestão automática";
+    window.reviewAI?.decorate(a, el, i);
     items.append(el);
   });
   let n = items.children.length;
+  window.reviewAI?.refresh();
   results.textContent = n + " de " + tasks.length;
   if (!n)
     items.textContent = tasks.length
@@ -1830,6 +1856,7 @@ function edit(i, proof = tasks[i]?.[3]) {
   desc.value = tasks[i]?.[0] || "";
   priority.value = tasks[i]?.[1] || "Sem prioridade";
   validateEdit();
+
   editor.showModal();
   desc.focus();
 }
@@ -1858,6 +1885,7 @@ task.onsubmit = (e) => {
     a[1] = priority.value;
     a[6] = true;
   }
+  window.reviewAI?.saved(index < 0 ? tasks.at(-1) : tasks[index]);
   editor.close();
   panel(true);
   resetFilters();
@@ -1866,6 +1894,12 @@ task.onsubmit = (e) => {
   });
   toast("Apontamento salvo");
 };
+function reportItem(a) {
+  const row = a.slice();
+  window.reviewAI?.report(row);
+  if (window.reviewAI && !row[0]) row[0] = window.reviewAI.state(a);
+  return row;
+}
 function listText(md = false) {
   return (
     "Checklist Design Review\n" +
@@ -1878,6 +1912,7 @@ function listText(md = false) {
     message +
     "\n\n" +
     tasks
+      .map(reportItem)
       .map(
         ([s, p, state, proof, key, stale, edited], i) =>
           i +
@@ -1887,7 +1922,15 @@ function listText(md = false) {
           " / " +
           p +
           " / " +
-          (key ? (edited ? "Editado" : "Hipótese automática") : "Manual") +
+          (tasks[i][8]
+            ? "Com IA"
+            : key
+              ? edited
+                ? "Editado"
+                : window.reviewAI
+                  ? "Revisão"
+                  : "Hipótese automática"
+              : "Manual") +
           (stale ? " / Reconferir" : "") +
           "] " +
           (md ? s.replace(/[<>&!*_\[\]\\]/g, (x) => "\\" + x) : s) +
@@ -1951,3 +1994,50 @@ window.onbeforeunload = (e) => {
 };
 showFiles();
 home();
+
+// Compare corner coverage only for two flat fills occupying the same rectangle.
+function cornerHint(A, B, w, x, y, u, v, pair) {
+  if ((u - x) * (v - y) > 300000) return "";
+  const fills = pair.split("/").map(Number);
+  const stats = [A, B].map((pixels, index) => {
+    const has = (i, j) => {
+      const k = 4 * (w * j + i);
+      return (
+        pixels[k] * 65536 + pixels[k + 1] * 256 + pixels[k + 2] === fills[index]
+      );
+    };
+    let l = u,
+      r = x,
+      t = v,
+      b = y,
+      count = 0;
+    for (let j = y; j <= v; j++)
+      for (let i = x; i <= u; i++)
+        if (has(i, j)) {
+          count++;
+          l = Math.min(l, i);
+          r = Math.max(r, i);
+          t = Math.min(t, j);
+          b = Math.max(b, j);
+        }
+    if (count < (r - l + 1) * (b - t + 1) * 0.6 || Math.min(r - l, b - t) < 14)
+      return;
+    const d = Math.min(12, Math.floor(Math.min(r - l, b - t) / 3));
+    const corners = [];
+    for (const i of [l, r])
+      for (const j of [t, b]) {
+        let missing = 0;
+        for (let a = 0; a < d; a++)
+          for (let c = 0; c < d; c++)
+            if (!has(i + (i === l ? a : -a), j + (j === t ? c : -c))) missing++;
+        corners.push(missing);
+      }
+    return { bounds: [l, r, t, b].join(), corners };
+  });
+  const [a, b] = stats;
+  if (!a || !b || a.bounds !== b.bounds) return "";
+  const delta = a.corners.map((n, i) => n - b.corners[i]);
+  if (delta.every((n) => n >= 5)) return "menos";
+  if (delta.every((n) => n <= -5)) return "mais";
+  return "";
+}
