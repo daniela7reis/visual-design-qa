@@ -24,3 +24,11 @@ O botão no checklist considera a lista completa, inclusive itens ocultos por fi
 Interromper preserva resultados concluídos e não desfaz envios anteriores. Em caso de falha, repetir a ação processa os itens restantes. Uma sugestão pendente fica na memória e pode expirar ao recalcular a comparação. O designer pode dispensar, adicionar o texto, usar a prioridade ou editar manualmente. Só o que for salvo entra na exportação. O selo identifica o trecho da IA enquanto mantido integralmente. A pontuação continua local.
 
 Testes de regressão da interface com respostas simuladas: cancelar antes de enviar, falha 429 no segundo recorte, retomar sem repetir o primeiro, incorporar texto e prioridade, salvar, desfazer, dispensar e solicitar revisão individual.
+
+## V7.4 — Análise automática (substitui o acionamento manual)
+
+Na prévia, a ação de comparar informa o envio ao Gemini. A demonstração usa imagens fictícias. Anexar arquivos por si só não envia dados. Após a comparação, a fila inclui todos os recortes atuais elegíveis, inclusive após ajustes ou inclusão manual. Não envia textos do checklist, itens descartados, evidências obsoletas nem imagens sem divergências detectadas.
+
+São até quatro PNGs por chamada, associados por índice validado. O resultado é mostrado no item como sugestão. Texto e prioridade finais continuam sob controle do designer. Os resultados são reutilizados em memória durante a avaliação. Voltar à Home interrompe a fila e não desfaz envios anteriores. Retomar tenta novamente os recortes com falha. Em falhas a pontuação e o checklist locais continuam disponíveis.
+
+Validar com telas fictícias. Não habilitar produção sem revisar privacidade, cotas e qualidade. O plano gratuito pode usar recortes para melhoria do serviço e revisão humana.

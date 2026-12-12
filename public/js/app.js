@@ -608,6 +608,7 @@ async function run(msg, fn) {
   }
 }
 function home() {
+  window.reviewAI?.pause();
   if (adjusting) {
     setFields(config);
     sync();
@@ -623,6 +624,7 @@ function home() {
   window.scrollTo(0, 0);
 }
 function enter(fresh = false) {
+  window.reviewAI?.start(fresh);
   page = 2;
   start.hidden = true;
   work.hidden = false;

@@ -10,7 +10,7 @@ function send(fields = {}, url = origin) {
     new Request(url + "/.netlify/functions/analyze", {
       method: "POST",
       headers: { origin: url, "content-type": "application/json" },
-      body: JSON.stringify({ image, consent: true, ...fields }),
+      body: JSON.stringify({ images: [image], consent: true, ...fields }),
     }),
   );
 }
@@ -23,15 +23,15 @@ test("Acesso, consentimento e limites", async () => {
     403,
   );
   assert.equal((await send({ consent: false })).status, 400);
-  assert.equal((await send({ image: "invalid" })).status, 400);
-  assert.equal((await send({ image: "x".repeat(900001) })).status, 413);
+  assert.equal((await send({ images: ["invalid"] })).status, 400);
+  assert.equal((await send({ images: ["x".repeat(3200001)] })).status, 413);
 });
 test("Encaminha somente o recorte e valida o retorno", async (t) => {
   process.env.GEMINI_API_KEY = "test";
   const api = t.mock.method(globalThis, "fetch", async (_, init) => {
     assert.equal(JSON.stringify(init.body).includes("privado"), false);
     assert.equal(
-      JSON.parse(init.body).contents[0].parts[1].inlineData.data,
+      JSON.parse(init.body).contents[0].parts[2].inlineData.data,
       image,
     );
     return Response.json({
@@ -41,7 +41,7 @@ test("Encaminha somente o recorte e valida o retorno", async (t) => {
           content: {
             parts: [
               {
-                text: '{"sugestao":"Ajuste o botão.","componente":"Botão","prioridade":"Baixa"}',
+                text: '[{"id":0,"sugestao":"Ajuste o botão.","componente":"Botão","prioridade":"Baixa"}]',
               },
             ],
           },
@@ -50,9 +50,13 @@ test("Encaminha somente o recorte e valida o retorno", async (t) => {
     });
   });
   assert.deepEqual(await (await send({ note: "privado" })).json(), {
-    suggestion: "Ajuste o botão.",
-    component: "Botão",
-    priority: "Baixa",
+    results: [
+      {
+        suggestion: "Ajuste o botão.",
+        component: "Botão",
+        priority: "Baixa",
+      },
+    ],
   });
   api.mock.mockImplementation(async () => Response.json({}));
   assert.equal((await send()).status, 502);
@@ -62,4 +66,34 @@ test("Encaminha somente o recorte e valida o retorno", async (t) => {
     throw new DOMException("", "TimeoutError");
   });
   assert.equal((await send()).status, 504);
+});
+
+test("Lotes respeitam limites, ordem e IDs únicos", async (t) => {
+  process.env.GEMINI_API_KEY = "test";
+  assert.equal((await send({ images: [] })).status, 400);
+  assert.equal((await send({ images: Array(5).fill(image) })).status, 400);
+  const row = (id) => ({
+    id,
+    componente: "Item " + id,
+    prioridade: "Alta",
+    sugestao: "Ajustar",
+  });
+  let rows = [row(1), row(0)];
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      candidates: [
+        {
+          finishReason: "STOP",
+          content: { parts: [{ text: JSON.stringify(rows) }] },
+        },
+      ],
+    }),
+  );
+  const batch = () => send({ images: [image, image] });
+  assert.deepEqual(
+    (await (await batch()).json()).results.map((r) => r.component),
+    ["Item 0", "Item 1"],
+  );
+  rows = [row(0), row(0)];
+  assert.equal((await batch()).status, 502);
 });

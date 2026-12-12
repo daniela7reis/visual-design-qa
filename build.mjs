@@ -31,7 +31,7 @@ if (
   writeFileSync(
     "dist/index.html",
     page
-      .replace("V7.1", "V7.3")
+      .replace("V7.1", "V7.4")
       .replace("</body>", '<script src="js/review.js"></script></body>'),
   );
 }

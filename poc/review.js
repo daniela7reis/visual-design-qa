@@ -1,235 +1,204 @@
 (() => {
-  const consent =
-    "A Netlify enviará ao Google apenas os recortes exibidos, sem suas anotações. O plano gratuito permite uso para melhoria e revisão humana. Use apenas telas fictícias, sem dados pessoais ou confidenciais.";
-  const cache = new WeakMap();
-  const attempts = [];
-  const usable = (a) => a[3]?.rect && !a[5] && a[2] !== "Descartado" && !a[8];
-  const queue = () => tasks.filter((a) => usable(a) && !cache.has(a[3]));
+  const cache = new Map(),
+    dismissed = new WeakSet(),
+    attempts = [];
+  const usable = (a) =>
+    a[3]?.rect &&
+    !a[5] &&
+    a[2] !== "Descartado" &&
+    !a[8] &&
+    !dismissed.has(a[3]);
+  const result = (proof) => cache.get(proof?.img);
   const make = (tag, text) => {
     const node = document.createElement(tag);
-    if (text) node.textContent = text;
+    node.textContent = text;
     return node;
   };
-  const batch = make("button");
-  batch.className = "primary";
-  batch.style.cssText = "margin:4px 12px 8px;flex:none";
-  progress.parentElement.after(batch);
-  document.querySelector(".privacy").textContent =
-    "Comparação local. O envio de recortes ao Gemini exige sua autorização.";
-  const modal = make("dialog");
-  modal.setAttribute("aria-labelledby", "aiTitle");
-  modal.style.width = "min(580px,94vw)";
-  modal.innerHTML =
-    '<h2 id="aiTitle">Revisar com Gemini</h2><p></p><div style="max-height:34vh;overflow:auto;background:#f6f6fc;border-radius:12px;padding:12px"></div><p role="status"></p><footer class="row"><button>Cancelar</button><button class="primary push">Enviar recortes</button></footer>';
-  document.body.append(modal);
-  const [notice, feedback] = modal.querySelectorAll("p");
-  const [close, send] = modal.querySelectorAll("button");
-  const preview = modal.querySelector("div");
+  const note = document.querySelector(".privacy");
+  note.id = "aiPrivacy";
+  note.style.cssText =
+    "max-width:650px;margin:12px auto;font-size:13px;line-height:1.5;color:#483d68";
+  note.textContent =
+    "Ao comparar, você autoriza o envio automático de recortes ao Google Gemini, inclusive após ajustes e novos recortes. O Google pode usar as imagens para melhoria e revisão humana. Use apenas telas fictícias, sem dados pessoais ou confidenciais.";
+  compare.parentElement.before(note);
+  compare.textContent = "Comparar e enviar recortes ao Gemini →";
+  compare.setAttribute("aria-describedby", note.id);
+  const sample = document.querySelector(".hero button");
+  sample.textContent = "Explorar demonstração com Gemini →";
+  sample.setAttribute("aria-describedby", note.id);
+  const status = make("div", "");
+  status.setAttribute("role", "status");
+  status.style.cssText =
+    "padding:9px 14px;font-size:13px;color:#4b3895;background:#f5f2ff;flex:none";
+  progress.parentElement.after(status);
+  let activeSession = false,
+    job,
+    timer,
+    draft,
+    delayUntil = 0;
+  function pause() {
+    activeSession = false;
+    clearTimeout(timer);
+    job?.abort();
+    job = null;
+  }
+  function start(fresh) {
+    pause();
+    if (fresh) cache.clear();
+    else for (const [k, v] of cache) if (v.error) cache.delete(k);
+    activeSession = true;
+    timer = setTimeout(refresh, 30);
+  }
+  function refresh() {
+    clearTimeout(timer);
+    if (!activeSession) return;
+    const all = tasks.filter(usable);
+    const waiting = all.filter((a) => !result(a[3]));
+    const failed = all.filter((a) => result(a[3])?.error).length;
+    const done = all.length - waiting.length - failed;
+    const wait = Math.max(
+      0,
+      (attempts.at(-5) || 0) + 61000 - Date.now(),
+      delayUntil - Date.now(),
+    );
+    status.hidden = !all.length;
+    status.textContent =
+      "✦ Gemini · " +
+      done +
+      " de " +
+      all.length +
+      " analisados" +
+      (waiting.length
+        ? wait && !job
+          ? " · Aguardando cota"
+          : " · Analisando…"
+        : "") +
+      (failed
+        ? " · " +
+          failed +
+          " sem análise. " +
+          all.map((a) => result(a[3])?.error).find(Boolean)
+        : "");
+    if (!waiting.length || job) return;
+    timer = setTimeout(processNext, Math.max(300, wait));
+  }
+  function decorate(a, el, i) {
+    el.querySelector(".ai-card")?.remove();
+    if (a[8]) el.querySelector(".origin").textContent = "✦ Revisado com IA";
+    if (!usable(a)) return;
+    const r = result(a[3]);
+    const card = make(r?.suggestion ? "button" : "small", "");
+    card.className = "ai-card";
+    card.style.cssText =
+      "display:block;width:100%;white-space:normal;height:auto;padding:10px;text-align:left;color:#5034b1;background:#f0edff;border:0;border-radius:10px;overflow-wrap:anywhere;line-height:1.5";
+    if (r?.suggestion) {
+      card.append(
+        make(
+          "strong",
+          "✦ " +
+            (r.component || "Gemini") +
+            " · Prioridade sugerida: " +
+            r.priority,
+        ),
+        make("div", r.suggestion),
+        make("strong", "Revisar sugestão →"),
+      );
+      card.onclick = () => edit(i);
+    } else
+      card.textContent = !r
+        ? "✦ Aguardando Gemini…"
+        : r.error
+          ? "IA indisponível · Análise local preservada"
+          : "Gemini · Sem diferença conclusiva";
+    el.querySelector(".actions").before(card);
+  }
+  async function processNext() {
+    if (job || !activeSession) return;
+    const keys = [];
+    let length = 0;
+    for (const a of tasks.filter(usable)) {
+      const img = a[3].img;
+      if (cache.has(img) || keys.includes(img)) continue;
+      if (keys.length === 4 || length + img.length > 3100000) break;
+      keys.push(img);
+      length += img.length;
+    }
+    if (!keys.length) return;
+    const request = (job = new AbortController());
+    attempts.push(Date.now());
+    try {
+      const res = await fetch("/.netlify/functions/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          consent: true,
+          images: keys.map((k) => k.split(",")[1]),
+        }),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(25000)]),
+      });
+      if (!res.ok) throw Error(String(res.status));
+      const { results } = await res.json();
+      if (
+        !Array.isArray(results) ||
+        results.length !== keys.length ||
+        results.some(
+          (r) =>
+            typeof r?.suggestion !== "string" ||
+            typeof r.component !== "string" ||
+            !["Alta", "Média", "Baixa"].includes(r.priority),
+        )
+      )
+        throw Error();
+      if (job !== request) return;
+      keys.forEach((k, i) => cache.set(k, results[i]));
+    } catch (e) {
+      if (job !== request) return;
+      const limited = e.message === "429";
+      const error = limited ? "Cota atingida." : "Gemini indisponível.";
+      if (limited) delayUntil = Date.now() + 61000;
+      for (const k of keys) cache.set(k, { error });
+      if (limited || ["403", "503"].includes(e.message))
+        for (const a of tasks.filter(usable))
+          if (!result(a[3])) cache.set(a[3].img, { error });
+    } finally {
+      if (job === request) {
+        job = null;
+        tasks.forEach((a, i) => {
+          const el = $("row" + i);
+          if (el && (keys.includes(a[3]?.img) || result(a[3])?.error))
+            decorate(a, el, i);
+        });
+        if (editor.open && keys.includes(pending?.img)) open();
+        refresh();
+      }
+    }
+  }
   const box = make("section");
   box.style.cssText =
     "background:#f4f2ff;padding:12px;border-radius:12px;margin:12px 0";
   box.innerHTML =
-    '<small>Gemini · A à esquerda e B à direita</small><p role="status"></p><div class="row" style="flex-wrap:wrap"><button type="button" class="primary">Revisar com Gemini</button><button type="button">Adicionar ao texto</button><button type="button">Usar prioridade</button><button type="button">Dispensar</button></div>';
+    '<small>Gemini · A à esquerda e B à direita</small><p role="status"></p><div class="row" style="flex-wrap:wrap"><button type="button">Adicionar ao texto</button><button type="button">Usar prioridade</button><button type="button">Dispensar</button></div>';
   locationText.after(box);
-  const [review, apply, rank, dismiss] = box.querySelectorAll("button");
+  const [apply, rank, dismiss] = box.querySelectorAll("button");
   const message = box.querySelector("p");
-  let current, draft, list;
+
   const line = (r) => (r.component ? r.component + " · " : "") + r.suggestion;
-  function refresh() {
-    const n = queue().length;
-    batch.textContent = n
-      ? "Revisar com IA · " + n + (n === 1 ? " recorte" : " recortes")
-      : "Sem novos recortes para IA";
-    batch.disabled = !n;
-  }
-  function decorate(a, el, i) {
-    const origin = el.querySelector(".origin");
-    if (a[8]) origin.textContent = "✦ Revisado com IA";
-    const r = cache.get(a[3]);
-    if (!usable(a) || !r) return;
-    if (!r.suggestion) {
-      origin.textContent += " · IA sem conclusão";
-      return;
-    }
-    const card = make(
-      "button",
-      "✦ " +
-        (r.component || "Sugestão da IA") +
-        " · " +
-        r.priority +
-        " · Revisar",
-    );
-    card.style.cssText =
-      "width:100%;white-space:normal;height:auto;padding:10px;text-align:left;color:#5034b1;background:#f0edff;border:0;overflow-wrap:anywhere";
-    card.onclick = () => edit(i);
-    el.querySelector(".actions").before(card);
-  }
-  function reset() {
-    current?.abort();
-    current = null;
-  }
-  const cooldown = () =>
-    Math.max(0, (attempts.at(-5) || 0) + 61000 - Date.now());
-  async function analyze(proof, signal) {
-    attempts.push(Date.now());
-    const res = await fetch("/.netlify/functions/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ consent: true, image: proof.img.split(",")[1] }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
-    });
-    if (!res.ok) throw Error(String(res.status));
-    const r = await res.json();
-    if (
-      typeof r.suggestion !== "string" ||
-      typeof r.component !== "string" ||
-      !["Alta", "Média", "Baixa"].includes(r.priority)
-    )
-      throw Error();
-    if (!signal.aborted) cache.set(proof, r);
-  }
-  const errorText = (e) =>
-    e.message === "429"
-      ? "Limite atingido. Tente novamente mais tarde."
-      : e.message === "503"
-        ? "Gemini sem chave ativa."
-        : "Falha na análise. Tente novamente ou continue manualmente.";
-  batch.onclick = () => {
-    list = queue();
-    if (!list.length) return;
-    preview.replaceChildren();
-    for (const a of list) {
-      const img = make("img");
-      img.src = a[3].img;
-      img.alt = "Referência à esquerda e implementação à direita";
-      img.style.cssText = "display:block;max-width:100%;margin:6px auto 12px";
-      preview.append(make("small", "Item " + (tasks.indexOf(a) + 1)), img);
-    }
-    notice.textContent = consent;
-    feedback.textContent =
-      "Lista completa, inclusive itens filtrados. Até 5 recortes por minuto. A à esquerda e B à direita.";
-    send.hidden = false;
-    send.textContent =
-      "Enviar " + list.length + (list.length === 1 ? " recorte" : " recortes");
-    close.textContent = "Cancelar";
-    modal.showModal();
-    close.focus();
-  };
-  close.onclick = () => modal.close();
-  modal.onclose = () => {
-    reset();
-    preview.replaceChildren();
-    list = [];
-    refresh();
-  };
-  send.onclick = async () => {
-    const job = (current = new AbortController());
-    send.hidden = true;
-    close.textContent = "Interromper";
-    close.focus();
-    let count = 0,
-      failure = "";
-    try {
-      for (const a of list) {
-        const delay = cooldown();
-        if (delay) {
-          feedback.textContent =
-            count +
-            " de " +
-            list.length +
-            " · Retomando em até " +
-            Math.ceil(delay / 1000) +
-            " s para respeitar a cota.";
-          await new Promise((resolve) => {
-            const timer = setTimeout(resolve, delay);
-            job.signal.addEventListener(
-              "abort",
-              () => {
-                clearTimeout(timer);
-                resolve();
-              },
-              { once: true },
-            );
-          });
-        }
-        if (job.signal.aborted) return;
-        feedback.textContent =
-          "Analisando " + (count + 1) + " de " + list.length + "…";
-        await analyze(a[3], job.signal);
-        if (job.signal.aborted) return;
-        count++;
-        const el = $("row" + tasks.indexOf(a));
-        if (el) decorate(a, el, tasks.indexOf(a));
-      }
-    } catch (e) {
-      failure = errorText(e);
-    }
-    if (job.signal.aborted) return;
-    current = null;
-    const total = list.filter((a) => cache.get(a[3])?.suggestion).length;
-    feedback.textContent =
-      count +
-      " de " +
-      list.length +
-      " analisados · Sugestões: " +
-      total +
-      ". " +
-      failure +
-      " Seus textos foram preservados.";
-    close.textContent = "Voltar ao checklist";
-    refresh();
-  };
   function open() {
     draft = tasks[index]?.[8] || "";
     box.hidden = !pending?.rect || (index >= 0 && !usable(tasks[index]));
     if (box.hidden) return;
-    const r = cache.get(pending);
+    const r = result(pending);
     message.textContent = r
       ? r.suggestion
         ? line(r) + " · Prioridade sugerida: " + r.priority
         : "Sem diferença clara para a IA. Confira o recorte."
       : "";
-    review.hidden = !!r?.suggestion;
-    review.disabled = false;
+    box.hidden = !r?.suggestion;
     apply.hidden = rank.hidden = dismiss.hidden = !r?.suggestion;
     if (r?.suggestion) rank.hidden = priority.value === r.priority;
   }
-  editor.addEventListener("close", reset);
-  review.onclick = async () => {
-    const proof = pending;
-    if (cooldown()) {
-      message.textContent =
-        "Aguarde " +
-        Math.ceil(cooldown() / 1000) +
-        " s antes de tentar novamente.";
-      return;
-    }
-    if (
-      !(await ask("Enviar este recorte ao Gemini?", consent, "Enviar recorte"))
-    )
-      return;
-    if (!editor.open || pending !== proof) return;
-    const job = (current = new AbortController());
-    review.disabled = true;
-    message.textContent = "Analisando o recorte…";
-    try {
-      await analyze(proof, job.signal);
-      if (job.signal.aborted) return;
-      open();
-      const el = $("row" + index);
-      if (el && cache.get(proof).suggestion) decorate(tasks[index], el, index);
-      refresh();
-    } catch (e) {
-      if (!job.signal.aborted) message.textContent = errorText(e);
-    } finally {
-      if (current === job) {
-        current = null;
-        review.disabled = false;
-      }
-    }
-  };
   apply.onclick = () => {
-    const text = line(cache.get(pending));
+    const text = line(result(pending));
     if (desc.value.includes(text)) {
       message.textContent = "Essa sugestão já está no texto.";
       return;
@@ -250,20 +219,20 @@
     desc.focus();
   };
   rank.onclick = () => {
-    priority.value = cache.get(pending).priority;
+    priority.value = result(pending).priority;
     rank.hidden = true;
     validateEdit();
     priority.focus();
   };
   dismiss.onclick = () => {
-    cache.delete(pending);
+    dismissed.add(pending);
     open();
     render();
-    review.focus();
+    desc.focus();
   };
   function saved(a) {
     a[8] = draft && a[0].includes(draft) ? draft : "";
   }
-  window.reviewAI = { open, decorate, refresh, saved };
+  window.reviewAI = { open, decorate, refresh, saved, start, pause };
   refresh();
 })();
