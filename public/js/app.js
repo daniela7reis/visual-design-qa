@@ -1094,6 +1094,7 @@ async function seeDetection() {
   await run("Atualizando a comparação…", calculate);
 }
 async function begin(isDemo) {
+  if(window.reviewAI && !(await window.reviewAI.authorize())) return;
   if (
     ready &&
     !(await ask(

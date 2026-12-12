@@ -1,3 +1,4 @@
+import { gate, deadline, reserve } from "../poc/beta.mjs";
 export const config = {
   rateLimit: { windowSize: 60, windowLimit: 5, aggregateBy: ["domain"] },
 };
@@ -46,16 +47,15 @@ function evidence(hint) {
     return "Verifique peso, tamanho e conteúdo do texto.";
   return "";
 }
-export default async function analyze(req) {
+export default async function analyze(req, context) {
+  return processRequest(req, context, reserve);
+}
+export async function processRequest(req, context, quota) {
   if (req.method !== "POST") return reply(405);
-  const { origin, hostname } = new URL(req.url);
-  if (
-    !/^deploy-preview-\d+--visual-design-qa\.netlify\.app$/.test(hostname) ||
-    req.headers.get("origin") !== origin
-  )
-    return reply(403);
-  const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key || key === "DISABLED") return reply(503);
+  if (req.headers.get("origin") !== new URL(req.url).origin) return reply(403);
+  const state = gate(req, context);
+  if (state !== 200) return reply(state);
+  const key = process.env.GEMINI_API_KEY.trim();
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
     return reply(415);
   const raw = await req.text();
@@ -69,6 +69,10 @@ export default async function analyze(req) {
   const images = body?.images;
   if (
     body?.consent !== true ||
+    body.adultProfessional !== true ||
+    ![body.visitor, body.run].every(
+      (x) => typeof x === "string" && /^[0-9a-f-]{36}$/.test(x),
+    ) ||
     !Array.isArray(images) ||
     !images.length ||
     images.length > 4
@@ -92,6 +96,14 @@ export default async function analyze(req) {
       return reply(400);
   }
   try {
+    let limit;
+    try {
+      limit = await quota(context, body);
+    } catch {
+      return reply(503);
+    }
+    if (limit) return reply(429, { limit });
+    if (Date.now() >= deadline) return reply(410);
     const response = await fetch(endpoint, {
       method: "POST",
       redirect: "error",

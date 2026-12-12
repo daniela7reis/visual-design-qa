@@ -1,4 +1,84 @@
-(() => {
+(async () => {
+  // The default app stays local unless the server explicitly allows the beta.
+
+  const sampleButton = document.querySelector(".hero button");
+  const sampleLabel = sampleButton.textContent;
+  const compareLabel = compare.textContent;
+  const started = performance.now();
+  let interacted = false;
+  for (const el of [sampleButton, compare])
+    el.addEventListener(
+      "click",
+      () => {
+        interacted = true;
+      },
+      { once: true, capture: true },
+    );
+  let visitor, run, remaining;
+  try {
+    const check = await fetch("/.netlify/functions/availability", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = await check.json();
+    if (
+      interacted ||
+      !check.ok ||
+      data.state !== 200 ||
+      !(data.remaining > 0) ||
+      page !== 0 ||
+      ready ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    remaining = data.remaining;
+    visitor = localStorage.getItem("qa-visitor") || crypto.randomUUID();
+    localStorage.setItem("qa-visitor", visitor);
+  } catch {
+    return;
+  }
+  const badge = document.createElement("strong");
+  badge.textContent = "Beta com IA · até 20/12/2026";
+  badge.style.cssText =
+    "display:inline-block;font-size:13px;border-radius:18px;background:#e9e3ff;color:#48379a;padding:5px 13px;margin-bottom:12px";
+  document.querySelector(".hero h1").before(badge);
+  let consent = false;
+  const expired = () => performance.now() - started >= remaining;
+  function local(reason) {
+    pause();
+    window.reviewAI = undefined;
+    sampleButton.textContent = sampleLabel;
+    compare.textContent = compareLabel;
+    badge.remove();
+    note.textContent = reason + " Novas comparações são locais, sem IA.";
+    status.remove();
+    for (const a of tasks) if (!a[0] && a[3]?.hint) a[0] = a[3].hint;
+    if (page === 2) {
+      render();
+      toast(reason + " Revisão local disponível.");
+    }
+  }
+  function expire() {
+    if (window.reviewAI) local("Beta com IA encerrado.");
+  }
+  setTimeout(expire, Math.max(0, remaining - (performance.now() - started)));
+  document.addEventListener("visibilitychange", () => {
+    if (expired()) expire();
+  });
+  async function authorize() {
+    if (expired()) {
+      expire();
+      return true;
+    }
+    if (!consent)
+      consent = await ask(
+        "Participar do Beta com IA?",
+        "Confirmo que tenho 18 anos ou mais e uso a ferramenta para fins profissionais no Brasil. Autorizo o envio de recortes e medições ao Google Gemini via Netlify. O Google pode usá-los para melhoria e revisão humana. Não envie dados pessoais ou confidenciais. Usamos um identificador no navegador e contadores por rede para limitar o uso.",
+        "Confirmar e comparar",
+      );
+    return consent;
+  }
+
   const cache = new Map(),
     attempts = [];
   const usable = (a) =>
@@ -14,7 +94,7 @@
   note.style.cssText =
     "max-width:650px;margin:12px auto;font-size:13px;line-height:1.5;color:#483d68";
   note.textContent =
-    "Ao comparar, você autoriza o envio automático de recortes e medições visuais ao Google Gemini, inclusive após ajustes e novos recortes. O Google pode usar as imagens para melhoria e revisão humana. Use apenas telas fictícias, sem dados pessoais ou confidenciais.";
+    "Ao comparar, você autoriza o envio automático de recortes e medições visuais ao Google Gemini, inclusive após ajustes e novos recortes. O Google pode usar as imagens para melhoria e revisão humana. Use apenas imagens autorizadas, sem dados pessoais ou confidenciais. Até 5 avaliações diárias por navegador, sujeitas à cota compartilhada.";
   compare.parentElement.before(note);
   compare.textContent = "Comparar e enviar recortes ao Gemini →";
   compare.setAttribute("aria-describedby", note.id);
@@ -38,8 +118,10 @@
   }
   function start(fresh) {
     pause();
-    if (fresh) cache.clear();
-    else for (const [k, v] of cache) if (v.error) cache.delete(k);
+    if (fresh) {
+      cache.clear();
+      run = crypto.randomUUID();
+    } else for (const [k, v] of cache) if (v.error) cache.delete(k);
     activeSession = true;
     timer = setTimeout(refresh, 30);
   }
@@ -127,6 +209,10 @@
       length += img.length;
     }
     if (!keys.length) return;
+    if (!consent || expired()) {
+      expire();
+      return;
+    }
     const request = (job = new AbortController());
     attempts.push(Date.now());
     try {
@@ -134,7 +220,10 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          consent: true,
+          consent,
+          adultProfessional: consent,
+          visitor,
+          run,
           hints: keys.map((k) => {
             const proof = tasks.find((a) => a[3]?.img === k)[3];
             return { text: proof.hint || "", corners: proof.corners || "" };
@@ -143,6 +232,27 @@
         }),
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(25000)]),
       });
+      if (job !== request) return;
+      if (res.status === 410) {
+        expire();
+        return;
+      }
+      if ([403, 503].includes(res.status)) {
+        local("Gemini indisponível.");
+        return;
+      }
+      if (res.status === 429) {
+        const { limit } = await res.json().catch(() => ({}));
+        if (job !== request) return;
+        if (["visitor", "network", "global"].includes(limit)) {
+          local(
+            limit === "visitor"
+              ? "Você atingiu o limite diário de IA."
+              : "Cota diária de IA esgotada.",
+          );
+          return;
+        }
+      }
       if (!res.ok) throw Error(String(res.status));
       const { results } = await res.json();
       if (
@@ -193,6 +303,7 @@
     }
   }
   window.reviewAI = {
+    authorize,
     state,
     syncResults,
     decorate,

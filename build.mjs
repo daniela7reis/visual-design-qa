@@ -17,13 +17,15 @@ for (const [pkg, file] of [
   );
 }
 
-// Isolate the experiment from production and unrelated previews.
+// Only the public build and the designated preview include the time-limited beta.
 rmSync("generated-functions", { recursive: true, force: true });
 mkdirSync("generated-functions");
 if (
-  process.env.CONTEXT === "deploy-preview" &&
-  process.env.HEAD === "dev/gemini-poc"
+  process.env.CONTEXT === "production" ||
+  (process.env.CONTEXT === "deploy-preview" &&
+    process.env.HEAD === "dev/gemini-poc")
 ) {
+  cpSync("poc/availability.mjs", "generated-functions/availability.mjs");
   cpSync("poc/analyze.mjs", "generated-functions/analyze.mjs");
   cpSync("poc/review.js", "dist/js/review.js");
   const { readFileSync, writeFileSync } = await import("node:fs");
@@ -31,7 +33,7 @@ if (
   writeFileSync(
     "dist/index.html",
     page
-      .replace("V7.1", "V7.5")
+      .replace("V7.1", "V7.5.1")
       .replace("</body>", '<script src="js/review.js"></script></body>'),
   );
 }
