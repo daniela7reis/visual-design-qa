@@ -12,8 +12,8 @@ export default async function analyze(req) {
   const { origin, hostname } = new URL(req.url);
   if (!/^deploy-preview-\d+--visual-design-qa\.netlify\.app$/.test(hostname) ||
       req.headers.get("origin") !== origin) return reply(403);
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return reply(503);
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key || key === "DISABLED") return reply(503);
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json") return reply(415);
   const raw = await req.text();
   if (raw.length > 900000) return reply(413);
