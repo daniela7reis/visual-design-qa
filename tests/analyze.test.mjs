@@ -29,14 +29,14 @@ function send(fields = {}, url = origin) {
 test("Acesso, consentimento e limites", async () => {
   delete process.env.GEMINI_API_KEY;
   assert.equal((await send()).status, 503);
-  process.env.GEMINI_API_KEY = "test";
+  process.env.GEMINI_API_KEY = "test".repeat(8);
   assert.equal((await send({}, "https://unrelated.example")).status, 403);
   assert.equal((await send({ consent: false })).status, 400);
   assert.equal((await send({ images: ["invalid"] })).status, 400);
   assert.equal((await send({ images: ["x".repeat(3200001)] })).status, 413);
 });
 test("Encaminha somente o recorte e valida o retorno", async (t) => {
-  process.env.GEMINI_API_KEY = "test";
+  process.env.GEMINI_API_KEY = "test".repeat(8);
   const api = t.mock.method(globalThis, "fetch", async (_, init) => {
     assert.equal(JSON.stringify(init.body).includes("privado"), false);
     assert.equal(
@@ -78,7 +78,7 @@ test("Encaminha somente o recorte e valida o retorno", async (t) => {
 });
 
 test("Lotes respeitam limites, ordem e IDs únicos", async (t) => {
-  process.env.GEMINI_API_KEY = "test";
+  process.env.GEMINI_API_KEY = "test".repeat(8);
   assert.equal((await send({ images: [] })).status, 400);
   assert.equal((await send({ images: Array(5).fill(image) })).status, 400);
   const row = (id) => ({
@@ -108,7 +108,7 @@ test("Lotes respeitam limites, ordem e IDs únicos", async (t) => {
 });
 
 test("Usa medições conhecidas sem encaminhar notas livres", async (t) => {
-  process.env.GEMINI_API_KEY = "test";
+  process.env.GEMINI_API_KEY = "test".repeat(8);
   let sent;
   t.mock.method(globalThis, "fetch", async (_, init) => {
     sent = JSON.parse(init.body).contents[0].parts[1].text;

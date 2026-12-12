@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { gate, reserve, deadline } from "../poc/beta.mjs";
 const ctx = { geo: { country: { code: "BR" } }, ip: "192.0.2.7" };
 const req = new Request("https://visual-design-qa.netlify.app/");
-process.env.GEMINI_API_KEY = "test";
+process.env.GEMINI_API_KEY = "test".repeat(8);
 test("Brasília, geolocalização e chave", () => {
   assert.equal(deadline, Date.parse("2026-12-21T03:00:00Z"));
   assert.equal(gate(req, ctx, deadline - 1), 200);
@@ -13,9 +13,9 @@ test("Brasília, geolocalização e chave", () => {
     gate(req, { ...ctx, geo: { country: { code: "GB" } } }, deadline - 1),
     403,
   );
-  process.env.GEMINI_API_KEY = "DISABLED";
+  process.env.GEMINI_API_KEY = "placeholder";
   assert.equal(gate(req, ctx, deadline - 1), 503);
-  process.env.GEMINI_API_KEY = "test";
+  process.env.GEMINI_API_KEY = "test".repeat(8);
 });
 function memory() {
   let row;

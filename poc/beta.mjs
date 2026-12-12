@@ -14,7 +14,7 @@ export function gate(req, context, now = Date.now()) {
   if (now >= deadline) return 410;
   if (context?.geo?.country?.code !== "BR" || !context.ip) return 403;
   const key = process.env.GEMINI_API_KEY?.trim();
-  return key && key !== "DISABLED" ? 200 : 503;
+  return key?.length >= 20 ? 200 : 503;
 }
 // One daily atomic ledger. No screenshots, prompts, IPs or browser IDs are persisted.
 export async function reserve(
